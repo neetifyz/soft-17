@@ -1,8 +1,8 @@
-from flask import Flask, redirect, render_template, request, session
+from flask import Flask, render_template, session
 from flask_session import Session
-from functools import wraps
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import check_password_hash, generate_password_hash
+from helpers import login_required, Base
 import os
 
 app = Flask(__name__)
@@ -18,17 +18,6 @@ def after_request(response):
     response.headers["Expires"] = 0
     response.headers["Pragma"] = "no-cache"
     return response
-# END
-
-
-# SOURCE: https://flask.palletsprojects.com/en/stable/patterns/viewdecorators/
-def login_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if session.get("user_id") is None:
-            return redirect("/login")
-        return f(*args, **kwargs)
-    return decorated_function
 # END
 
 
