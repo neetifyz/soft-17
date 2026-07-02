@@ -20,6 +20,7 @@ def after_request(response):
     return response
 # END
 
+
 # SOURCE: https://flask.palletsprojects.com/en/stable/patterns/viewdecorators/
 def login_required(f):
     @wraps(f)
@@ -30,12 +31,19 @@ def login_required(f):
     return decorated_function
 # END
 
+
 @app.route("/", methods=["GET", "POST"])
 @login_required
 def index():
     return render_template("index.html")
 
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     session.clear()
     return render_template("login.html")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    return render_template("register.html")
