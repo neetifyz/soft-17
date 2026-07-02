@@ -21,6 +21,10 @@ def after_request(response):
 # END
 
 
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///soft_17.sqlite3"
+db = SQLAlchemy(app, model_class=Base)
+
+
 @app.route("/", methods=["GET", "POST"])
 @login_required
 def index():
