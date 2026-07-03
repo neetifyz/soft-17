@@ -1,5 +1,5 @@
 CREATE TABLE users (
-    id INTEGER AUTO_INCREMENT PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     username TEXT UNIQUE,
     password_hash TEXT,
     balance REAL DEFAULT 1000.0,
@@ -14,7 +14,7 @@ CREATE TABLE users (
 
 CREATE TABLE games (
     id INTEGER PRIMARY KEY,
-    user_id INTEGER REFERENCES user(id)
+    user_id INTEGER REFERENCES users(id),
     bet REAL,
     outcome TEXT,
     player_hand TEXT,
@@ -22,4 +22,3 @@ CREATE TABLE games (
 );
 
 CREATE INDEX idx_leaderboard ON users(balance DESC);
-CREATE INDEX idx_search ON users(username);
