@@ -1,7 +1,22 @@
 {% extends "layout.html" %}
 
-{% block title %} Register {% endblock %}
+{% block title %} Login {% endblock %}
 
 {% block main %}
-<p>register</p>
+<form method="post" class="mx-auto" style="max-width: 250px;">
+    <div class="form-floating mb-3">
+        <input autocomplete="off" autofocus type="text" class="form-control" id="register-username" placeholder="Register">
+        <label for="login-username">Username</label>
+    </div>
+    <div class="form-floating mb-3">
+        <input autocomplete="off" type="password" class="form-control" id="register-password" placeholder="Password">
+        <label for="login-password">Password</label>
+    </div>
+    <div class="form-floating mb-3">
+        <input autocomplete="off" type="password" class="form-control" id="register-confirm-password" placeholder="Confirm password">
+        <label for="login-password">Confirm password</label>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 py-2">Register</button>
+    <a href="/login" class="d-inline-block mt-3">Login instead</a>
+</form>
 {% endblock %}
