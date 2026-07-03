@@ -1,4 +1,4 @@
-from flask import Flask, render_template, session, request
+from flask import Flask, render_template, session, request, flash, redirect
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -34,9 +34,29 @@ def index():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     session.clear()
+
+    if request.method == "POST":
+        if not request.form.get("username"):
+            flash("Missing username", "danger")
+            return render_template("login.html")
+        elif not request.form.get("password"):
+            flash("Missing password", "danger")
+            return render_template("login.html")
+        flash("Success", "success")
     return render_template("login.html")
 
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if request.method == "POST":
+        if not request.form.get("username"):
+            flash("Missing username", "danger")
+            return render_template("register.html")
+        elif not request.form.get("password"):
+            flash("Missing password", "danger")
+            return render_template("register.html")
+        elif not request.form.get("confirm-password") == request.form.get("password"):
+            flash("Missing confirmation", "danger")
+            return render_template("register.html")
+        flash("Success", "success")
     return render_template("register.html")
