@@ -21,4 +21,13 @@ CREATE TABLE games (
     bot_hand TEXT
 );
 
+CREATE TABLE save (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER REFERENCES users(id),
+    player_hand TEXT NOT NULL,
+    dealer_hand TEXT NOT NULL,
+    deck TEXT NOT NULL,
+    game_over NUMERIC DEFAULT 0 CHECK (game_over IN (0, 1))
+);
+
 CREATE INDEX idx_leaderboard ON users(balance DESC);
