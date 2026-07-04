@@ -1,7 +1,40 @@
 {% extends "layout.html" %}
 
 {% block title %} Home {% endblock %}
+{% block head %}<link href="/static/play.css" rel="stylesheet">{% endblock %}
 
 {% block main %}
-<p>play</p>
+<div class="game-container">
+    <h3>BLACKJACK</h3>
+    <p id="status">Hit or Stand?</p>
+
+    <div class="hand-container">
+        <div class="label">
+            <span>DEALER HAND</span>
+            <span>SCORE: <span id="dealer-score">0</span></span>
+        </div>
+        <div id="dealer-cards" class="card-container">
+            <div class="card-c">1</div>
+            <div class="card-c">?</div>
+        </div>
+    </div>
+
+    <div class="hand-container">
+        <div class="label">
+            <span>YOUR HAND</span>
+            <span>SCORE: <span id="player-score">0</span></span>
+        </div>
+        <div id="player-cards">
+            <div class="card-c">1</div>
+            <div class="card-c">1</div>
+        </div>
+    </div>
+
+    <div class="btn-group" role="group">
+        <button type="button" class="btn btn-danger">Hit</button>
+        <button type="button" class="btn btn-warning">Stand</button>
+        <button type="button" class="btn btn-success">New Game</button>
+    </div>
+</div>
+<link rel="/static/play.js" type="script">
 {% endblock %}
