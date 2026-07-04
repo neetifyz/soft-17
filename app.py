@@ -66,7 +66,6 @@ def login():
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session["user_id"] = db_user.id
-            flash("Successfuly entered!", "success")
             return redirect("/")
         else:
             flash("Invalid username/and or password", "danger")
