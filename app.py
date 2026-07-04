@@ -51,7 +51,7 @@ def index():
 @app.route("/play", methods=["GET", "POST"])
 @login_required
 def play():
-    return render_template("index.html")
+    return render_template("play.html")
 
 
 @app.route("/leaderboard", methods=["GET", "POST"])
