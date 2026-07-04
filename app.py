@@ -1,8 +1,9 @@
 from flask import Flask, render_template, session, request, flash, redirect
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy.orm import DeclarativeBase
 from werkzeug.security import check_password_hash, generate_password_hash
-from helpers import login_required, Base
+from helpers import login_required
 import os
 
 app = Flask(__name__)
@@ -21,8 +22,24 @@ def after_request(response):
 # END
 
 
+class Base(DeclarativeBase):
+    pass
+
+
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///soft_17.sqlite3"
 db = SQLAlchemy(app, model_class=Base)
+
+
+with app.app_context():
+    db.reflect()
+
+
+class User(db.Model):
+    __table__ = db.metadata.tables["users"]
+
+
+class Game(db.Model):
+    __table__ = db.metadata.tables["games"]
 
 
 @app.route("/", methods=["GET", "POST"])
@@ -42,7 +59,18 @@ def login():
         elif not request.form.get("password"):
             flash("Missing password", "danger")
             return render_template("login.html")
-        flash("Success", "success")
+
+        username = request.form.get("username")
+
+        db_user = db.session.scalar(db.select(User).where(User.username == username))
+
+        if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
+            session["user_id"] = db_user.id
+            flash("Successfuly entered!", "success")
+            return redirect("/")
+        else:
+            flash("Invalid username/and or password", "danger")
+            return render_template("login.html")
     return render_template("login.html")
 
 
@@ -56,7 +84,21 @@ def register():
             flash("Missing password", "danger")
             return render_template("register.html")
         elif not request.form.get("confirm-password") == request.form.get("password"):
-            flash("Missing confirmation", "danger")
+            flash("Passwords don't match", "danger")
             return render_template("register.html")
-        flash("Success", "success")
+        
+        username = request.form.get("username")
+        hash = generate_password_hash(request.form.get("password"))
+        user = User(username=username, password_hash=hash)
+
+        try:
+            db.session.add(user)
+            db.session.commit()
+        except Exception as e:
+            db.session.rollback()
+            flash("Already existing username!", "danger")
+            return render_template("register.html")
+
+        flash("Successfully registered!", "success")
+        return render_template("login.html")
     return render_template("register.html")

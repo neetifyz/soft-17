@@ -1,7 +1,5 @@
-from flask import redirect, request, session
+from flask import redirect, session
 from functools import wraps
-from sqlalchemy.orm import DeclarativeBase
-
 
 # SOURCE: https://flask.palletsprojects.com/en/stable/patterns/viewdecorators/
 def login_required(f):
@@ -12,7 +10,3 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 # END
-
-
-class Base(DeclarativeBase):
-    pass
