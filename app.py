@@ -42,10 +42,32 @@ class Game(db.Model):
     __table__ = db.metadata.tables["games"]
 
 
-@app.route("/", methods=["GET", "POST"])
+@app.route("/")
 @login_required
 def index():
+    return redirect("/play")
+
+
+@app.route("/play", methods=["GET", "POST"])
+@login_required
+def play():
     return render_template("index.html")
+
+
+@app.route("/leaderboard", methods=["GET", "POST"])
+@login_required
+def leaderboard():
+    return render_template("leaderboard.html")
+
+
+@app.route("/profile", methods=["GET", "POST"])
+def profile():
+    return render_template("profile.html")
+
+
+@app.route("/account", methods=["GET", "POST"])
+def account():
+    return render_template("account.html")
 
 
 @app.route("/login", methods=["GET", "POST"])
@@ -66,7 +88,7 @@ def login():
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session["user_id"] = db_user.id
-            return redirect("/")
+            return redirect("/play")
         else:
             flash("Invalid username/and or password", "danger")
             return render_template("login.html")
