@@ -66,6 +66,7 @@ def profile():
 
 
 @app.route("/account", methods=["GET", "POST"])
+@login_required
 def account():
     return render_template("account.html")
 
@@ -123,3 +124,8 @@ def register():
         flash("Successfully registered!", "success")
         return render_template("login.html")
     return render_template("register.html")
+
+@app.route("/logout", methods=["GET", "POST"])
+def logout():
+    session.clear()
+    return redirect("/")
