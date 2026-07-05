@@ -42,6 +42,10 @@ class Game(db.Model):
     __table__ = db.metadata.tables["games"]
 
 
+class Save(db.Model):
+    __table__ = db.metadata.tables["save"]
+
+
 @app.route("/")
 @login_required
 def index():

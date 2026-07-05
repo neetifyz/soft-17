@@ -1,11 +1,19 @@
+async function sendAction(endpoint) {
+    
+}
+
 function hit() {
-    console.log("hit");
+    sendAction("hit");
 };
 
 function stand() {
-    console.log("hit");
+    sendAction("stand")
 };
 
 function new_game() {
-    console.log("hit");
+    sendAction("new_game");
 };
+
+window.onload = function() {
+    sendAction("load_game");
+}

@@ -13,7 +13,7 @@ CREATE TABLE users (
 );
 
 CREATE TABLE games (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER REFERENCES users(id),
     bet REAL,
     outcome TEXT,
@@ -22,7 +22,7 @@ CREATE TABLE games (
 );
 
 CREATE TABLE save (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER REFERENCES users(id),
     player_hand TEXT NOT NULL,
     dealer_hand TEXT NOT NULL,
