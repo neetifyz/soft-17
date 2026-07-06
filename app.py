@@ -115,6 +115,9 @@ def play():
             result = "Push"
             status = "Push (tie)."
 
+    save.player_hand = json.dumps(player_hand)
+    save.dealer_hand = json.dumps(dealer_hand)
+    save.deck = json.dumps(deck)
     if result != "N":
         dealer_view = dealer_hand
         dealer_score = compute_score(dealer_hand)
@@ -130,9 +133,7 @@ def play():
         dealer_score = "?"
         save.player_score = compute_score(player_hand)
         save.dealer_score = compute_score(dealer_hand)
-        save.player_hand = json.dumps(player_hand)
-        save.dealer_hand = json.dumps(dealer_hand)
-        save.deck = json.dumps(deck)
+
     db.session.commit()
     return jsonify(player_hand=player_hand, player_score=compute_score(player_hand), dealer_hand=dealer_view, dealer_score=dealer_score, status=status, result=result)
 
