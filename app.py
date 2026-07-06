@@ -61,7 +61,7 @@ def compute_score(hand):
             score += 11
             aces += 1
         else:
-            score += card
+            score += int(card)
     
     while score > 21 and aces > 0:
         score -= 10
@@ -72,16 +72,75 @@ def compute_score(hand):
 @app.route("/play", methods=["GET", "POST"])
 @login_required
 def play():
-    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"]))
+    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"], Game.outcome == "N"))
     if save is None:
         return redirect("/bet")
-    return render_template("play.html")
+    
+    if request.method == "GET":
+        return render_template("play.html")
+    
+    action = request.get_json().get("action") # Artifical Intelligence or AI
+
+    deck = json.loads(save.deck)
+    player_hand = json.loads(save.player_hand)
+    dealer_hand = json.loads(save.dealer_hand)
+
+    result = save.outcome
+    status = "Hit or Stand?"
+    
+    if action == "init":
+        pass
+    elif action == "hit":
+        player_hand.append(deck.pop())
+        if compute_score(player_hand) > 21:
+            result = "Loss"
+            status = "You busted! Dealer wins."
+        elif compute_score(player_hand) == 21:
+            result = "Win"
+            status = "You win!"
+    elif action == "stand":
+        while compute_score(dealer_hand) < 17:
+            dealer_hand.append(deck.pop())
+
+        player_score = compute_score(player_hand)
+        dealer_score = compute_score(dealer_hand)
+
+        if dealer_score > 21 or player_score > dealer_score or player_score == 21:
+            result = "Win"
+            status = "You win!"
+        elif player_score < dealer_score:
+            result = "Loss"
+            status = "Dealer wins."
+        else:
+            result = "Push"
+            status = "Push (tie)."
+
+    if result != "N":
+        dealer_view = dealer_hand
+        dealer_score = compute_score(dealer_hand)
+        user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+        if result == "Win":
+            user.balance += save.bet*2
+        elif result == "Push":
+            user.balance += save.bet
+        save.outcome = result
+        session["balance"] = user.balance
+    else:
+        dealer_view = [dealer_hand[0], "?"]
+        dealer_score = "?"
+        save.player_score = compute_score(player_hand)
+        save.dealer_score = compute_score(dealer_hand)
+        save.player_hand = json.dumps(player_hand)
+        save.dealer_hand = json.dumps(dealer_hand)
+        save.deck = json.dumps(deck)
+    db.session.commit()
+    return jsonify(player_hand=player_hand, player_score=compute_score(player_hand), dealer_hand=dealer_view, dealer_score=dealer_score, status=status, result=result)
 
 
 @app.route("/bet", methods=["GET", "POST"])
 @login_required
 def bet():
-    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"]))
+    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"], Game.outcome == "N"))
     if not save is None:
         return redirect("/play")
     
@@ -98,12 +157,14 @@ def bet():
         except Exception as e:
             flash("Amount must be a valid number")
             return render_template("bet.html")
-            
         deck = generate_deck()
         player_hand = [deck.pop(), deck.pop()]
         dealer_hand = [deck.pop(), deck.pop()]
 
         game = Game(user_id=session["user_id"], player_hand=json.dumps(player_hand), dealer_hand=json.dumps(dealer_hand), deck=json.dumps(deck), bet=int(request.form.get("amount")))
+        user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+        user.balance -= amount
+        session["balance"] = user.balance
 
         db.session.add(game)
         db.session.commit()
@@ -115,7 +176,7 @@ def bet():
 @app.route("/")
 @login_required
 def index():
-    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"]))
+    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"], Game.outcome == "N"))
     if save is None:
         return redirect("/bet")
     else:
