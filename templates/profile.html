@@ -3,5 +3,46 @@
 {% block title %} Home {% endblock %}
 
 {% block main %}
-<p>{{ username }}</p>
+<table class="table table-bordered w-75 mx-auto">
+    <thead>
+        <tr>
+            <th>{{ data.username }}</th>
+            <th>Information</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>Player ID</td>
+            <td>{{ data.id }}</td>
+        </tr>
+        <tr>
+            <td>Balance</td>
+            <td>{{ data.balance }}</td>
+        </tr>
+        <tr>
+            <td>Peak Balance</td>
+            <td>{{ data.peak_balance }}</td>
+        </tr>
+        <tr>
+            <td>Games Played</td>
+            <td>{{ data.games_played }}</td>
+        </tr>
+        <tr>
+            <td>Wins</td>
+            <td>{{ data.wins }}</td>
+        </tr>
+        <tr>
+            <td>Losses</td>
+            <td>{{ data.losses }}</td>
+        </tr>
+        <tr>
+            <td>Winstreak</td>
+            <td>{{ data.winstreak }}</td>
+        </tr>
+        <tr>
+            <td>Max Winstreak</td>
+            <td>{{ data.max_winstreak }}</td>
+        </tr>
+    </tbody>
+</table>
 {% endblock %}

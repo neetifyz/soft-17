@@ -15,7 +15,7 @@
         {% for player in players %}
         <tr>
             <td>{{ loop.index }}</td>
-            <td>{{ player.username }}</td>
+            <td><a href="/profile/{{ player.username }}">{{ player.username }}</a></td>
             <td>{{ player.balance }}</td>
         </tr>
         {% endfor %}
