@@ -1,9 +1,11 @@
-from flask import Flask, render_template, session, request, flash, redirect
+from flask import Flask, render_template, session, request, flash, redirect, jsonify
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required
+import json
+import random
 import os
 
 app = Flask(__name__)
@@ -42,14 +44,36 @@ class Game(db.Model):
     __table__ = db.metadata.tables["games"]
 
 
-class Save(db.Model):
-    __table__ = db.metadata.tables["save"]
+def generate_deck():
+    cards = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"] * 4
+    random.shuffle(cards)
+    return cards
 
 
-@app.route("/")
+def compute_score(hand):
+    score = 0
+    aces = 0
+
+    for card in hand:
+        if card in ["J", "Q", "K"]:
+            score += 10
+        elif card == 'A':
+            score += 11
+            aces += 1
+        else:
+            score += card
+    
+    while score > 21 and aces > 0:
+        score -= 10
+        aces -= 1
+    return score
+
+
+
+@app.route("/bet", methods=["GET", "POST"])
 @login_required
-def index():
-    return redirect("/play")
+def bet():
+    return render_template("bet.html")
 
 
 @app.route("/play", methods=["GET", "POST"])
@@ -57,6 +81,11 @@ def index():
 def play():
     return render_template("play.html")
 
+
+@app.route("/")
+@login_required
+def index():
+    return redirect("/bet")
 
 @app.route("/leaderboard", methods=["GET", "POST"])
 @login_required

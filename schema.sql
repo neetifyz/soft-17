@@ -15,19 +15,12 @@ CREATE TABLE users (
 CREATE TABLE games (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id INTEGER REFERENCES users(id),
-    bet REAL,
-    outcome TEXT,
-    player_hand TEXT,
-    bot_hand TEXT
-);
-
-CREATE TABLE save (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER REFERENCES users(id),
     player_hand TEXT NOT NULL,
     dealer_hand TEXT NOT NULL,
     deck TEXT NOT NULL,
-    game_over NUMERIC DEFAULT 0 CHECK (game_over IN (0, 1))
+    bet REAL,
+    outcome TEXT,
+    game_over NUMERIC DEFAULT 0
 );
 
 CREATE INDEX idx_leaderboard ON users(balance DESC);
