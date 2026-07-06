@@ -9,8 +9,6 @@
             <th>Rank</th>
             <th>Username</th>
             <th>Balance</th>
-            <th>Win Streak</th>
-            <th>Games Played</th>
         </tr>
     </thead>
     <tbody>
@@ -19,8 +17,6 @@
             <td>{{ loop.index }}</td>
             <td>{{ player.username }}</td>
             <td>{{ player.balance }}</td>
-            <td>{{ player.winstreak }}</td>
-            <td>{{ player.games_played }}</td>
         </tr>
         {% endfor %}
     </tbody>

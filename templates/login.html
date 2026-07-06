@@ -5,11 +5,11 @@
 {% block main %}
 <form action="login" method="post" class="mx-auto" style="max-width: 300px;">
     <div class="form-floating mb-3">
-        <input autocomplete="off" autofocus type="text" class="form-control" name="username" placeholder="Username">
+        <input autocomplete="off" autofocus type="text" class="form-control" name="username" placeholder="Username" required>
         <label>Username</label>
     </div>
     <div class="form-floating mb-3">
-        <input autocomplete="off" type="password" class="form-control" name="password" placeholder="Password">
+        <input autocomplete="off" type="password" class="form-control" name="password" placeholder="Password" required>
         <label>Password</label>
     </div>
     <button type="submit" class="btn btn-primary w-100 py-2">Login</button>

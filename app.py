@@ -6,7 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required
 import json
 import random
-import os
+import re
 
 app = Flask(__name__)
 
@@ -200,13 +200,17 @@ def index():
 @app.route("/leaderboard", methods=["GET", "POST"])
 @login_required
 def leaderboard():
-    users = db.session.scalars(db.select(User).order_by(db.desc(User.balance)).limit(10)).all()
+    users = db.session.scalars(db.select(User).order_by(db.desc(User.balance)).limit(100)).all()
     return render_template("leaderboard.html", players=users)
 
 
-@app.route("/profile", methods=["GET", "POST"])
-def profile():
-    return render_template("profile.html")
+@app.route("/profile/<username>", methods=["GET", "POST"])
+def profile(username):
+    db_user = db.session.scalar(db.select(User).where(User.username == username))
+    if db_user is None:
+        flash("User not found", "danger")
+        return redirect("/leaderboard")
+    return render_template("profile.html", username=username, data=db_user)
 
 
 @app.route("/account", methods=["GET", "POST"])
@@ -248,6 +252,7 @@ def login():
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session["user_id"] = db_user.id
             session["balance"] = db_user.balance
+            session["username"] = db_user.username
             return redirect("/")
         else:
             flash("Invalid username/and or password", "danger")
@@ -258,8 +263,15 @@ def login():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        if not request.form.get("username"):
+        username = request.form.get("username")
+        if not username:
             flash("Missing username", "danger")
+            return render_template("register.html")
+        elif len(username) < 3 or len(username) > 20:
+            flash("Username must be between 3 and 20 characters long", "danger")
+            return render_template("register.html")
+        elif not re.match("^[a-zA-Z0-9_-]+$", username): # Artifical Intelligence or AI
+            flash("Username can only contain letters, numbers, and underscores")
             return render_template("register.html")
         elif not request.form.get("password"):
             flash("Missing password", "danger")
@@ -267,8 +279,10 @@ def register():
         elif not request.form.get("confirm-password") == request.form.get("password"):
             flash("Passwords don't match", "danger")
             return render_template("register.html")
-        
-        username = request.form.get("username")
+        elif len(request.form.get("password")) < 8:
+            flash("Password must be at least 8 characters long", "danger")
+            return render_template("register.html")
+
         hash = generate_password_hash(request.form.get("password"))
         user = User(username=username, password_hash=hash)
 
