@@ -24,3 +24,4 @@ CREATE TABLE games (
 );
 
 CREATE INDEX idx_leaderboard ON users(balance DESC);
+CREATE INDEX idx_games ON games(outcome ASC);

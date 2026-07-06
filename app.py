@@ -69,23 +69,58 @@ def compute_score(hand):
     return score
 
 
+@app.route("/play", methods=["GET", "POST"])
+@login_required
+def play():
+    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"]))
+    if save is None:
+        return redirect("/bet")
+    return render_template("play.html")
+
 
 @app.route("/bet", methods=["GET", "POST"])
 @login_required
 def bet():
+    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"]))
+    if not save is None:
+        return redirect("/play")
+    
+    if request.method == "POST":
+        amount = request.form.get("amount")
+        if not amount:
+            flash("Missing amount", "danger")
+            return render_template("bet.html")
+        try:
+            amount = int(request.form.get("amount"))
+            if amount < 10:
+                flash("Amount must be atleast $10", "danger")
+                return render_template("bet.html")
+        except Exception as e:
+            flash("Amount must be a valid number")
+            return render_template("bet.html")
+            
+        deck = generate_deck()
+        player_hand = [deck.pop(), deck.pop()]
+        dealer_hand = [deck.pop(), deck.pop()]
+
+        game = Game(user_id=session["user_id"], player_hand=json.dumps(player_hand), dealer_hand=json.dumps(dealer_hand), deck=json.dumps(deck), bet=int(request.form.get("amount")))
+
+        db.session.add(game)
+        db.session.commit()
+        return redirect("/")
+    
     return render_template("bet.html")
-
-
-@app.route("/play", methods=["GET", "POST"])
-@login_required
-def play():
-    return render_template("play.html")
 
 
 @app.route("/")
 @login_required
 def index():
-    return redirect("/bet")
+    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"]))
+    if save is None:
+        return redirect("/bet")
+    else:
+        return redirect("/play")
+
 
 @app.route("/leaderboard", methods=["GET", "POST"])
 @login_required
@@ -122,7 +157,8 @@ def login():
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session["user_id"] = db_user.id
-            return redirect("/play")
+            session["balance"] = db_user.balance
+            return redirect("/")
         else:
             flash("Invalid username/and or password", "danger")
             return render_template("login.html")
