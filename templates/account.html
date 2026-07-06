@@ -3,5 +3,11 @@
 {% block title %} Home {% endblock %}
 
 {% block main %}
-<p>account</p>
+<a type="button" class="btn btn-primary" href="/logout">Logout</a>
+{% if session["balance"] > 11 %}
+    <a type="button" class="btn btn-primary disabled" disabled>Reset Balance</a>
+{% else %}
+    <a type="button" class="btn btn-primary" href="/reset">Reset Balance</a>
+{% endif %}
+
 {% endblock %}

@@ -89,7 +89,9 @@ def play():
     status = "Hit or Stand?"
     
     if action == "init":
-        pass
+        if compute_score(player_hand) == 21:
+            result = "Win"
+            status = "You win!"
     elif action == "hit":
         player_hand.append(deck.pop())
         if compute_score(player_hand) > 21:
@@ -200,6 +202,20 @@ def profile():
 def account():
     return render_template("account.html")
 
+
+@app.route("/reset", methods=["GET", "POST"])
+@login_required
+def reset():
+    db_user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+    if db_user.balance <= 10:
+        db_user.balance = 1000
+        db.session.commit()
+        session.pop("balance", None)
+        session["balance"] = db_user.balance
+        return redirect("/")
+    else:
+        return redirect("/account")
+    
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
