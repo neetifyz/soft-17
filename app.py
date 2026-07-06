@@ -124,10 +124,21 @@ def play():
         dealer_view = dealer_hand
         dealer_score = compute_score(dealer_hand)
         user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+        user.games_played += 1
+
         if result == "Win":
+            if user.peak_balance < (user.balance + save.bet*2):
+                user.peak_balance = (user.balance + save.bet*2)
             user.balance += save.bet*2
+            user.winstreak += 1
+            if user.winstreak > user.max_winstreak:
+                user.max_winstreak = user.winstreak
+            user.wins += 1
         elif result == "Push":
             user.balance += save.bet
+        elif result == "Loss":
+            user.winstreak = 0
+            user.losses += 1
         save.outcome = result
         session["balance"] = user.balance
     else:
