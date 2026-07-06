@@ -200,7 +200,8 @@ def index():
 @app.route("/leaderboard", methods=["GET", "POST"])
 @login_required
 def leaderboard():
-    return render_template("leaderboard.html")
+    users = db.session.scalars(db.select(User).order_by(db.desc(User.balance)).limit(10)).all()
+    return render_template("leaderboard.html", players=users)
 
 
 @app.route("/profile", methods=["GET", "POST"])

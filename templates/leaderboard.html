@@ -3,5 +3,26 @@
 {% block title %} Home {% endblock %}
 
 {% block main %}
-<p>leaderboard</p>
+<table class="table table-bordered w-75 mx-auto">
+    <thead>
+        <tr>
+            <th>Rank</th>
+            <th>Username</th>
+            <th>Balance</th>
+            <th>Win Streak</th>
+            <th>Games Played</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for player in players %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ player.username }}</td>
+            <td>{{ player.balance }}</td>
+            <td>{{ player.winstreak }}</td>
+            <td>{{ player.games_played }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
 {% endblock %}
