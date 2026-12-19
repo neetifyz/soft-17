@@ -1,4 +1,3 @@
-// SOURCE: Artifical Intelligence or AI
 async function sendAction(action) {
     const response = await fetch("/play", {
         method: "POST",
@@ -6,13 +5,29 @@ async function sendAction(action) {
         body: JSON.stringify({ action: action })
     });
 
+    if (response.redirected) { window.location.href = response.url; return; }
+    if (!response.ok) { return; }
+
     const data = await response.json();
     document.getElementById("status").innerText = data.status;
     document.getElementById("player-score").innerText = data.player_score;
     document.getElementById("dealer-score").innerText = data.dealer_score;
 
-    document.getElementById("player-cards").innerHTML = data.player_hand.map(current_card => `<div class="card-c">${current_card}</div>`).join("");
-    document.getElementById("dealer-cards").innerHTML = data.dealer_hand.map(current_card => `<div class="card-c">${current_card}</div>`).join("");
+    const playerCardsEl = document.getElementById("player-cards");
+    playerCardsEl.replaceChildren(...data.player_hand.map(current_card => {
+        const card = document.createElement("div");
+        card.className = "card-c";
+        card.textContent = current_card;
+        return card;
+    }))
+
+    const dealerCardsEl = document.getElementById("dealer-cards");
+    dealerCardsEl.replaceChildren(...data.dealer_hand.map(current_card => {
+        const card = document.createElement("div");
+        card.className = "card-c";
+        card.textContent = current_card;
+        return card;
+    }))
     
     if (data.result !== "N") {
         document.querySelectorAll(".btn").forEach((button, index) => { button.disabled = (index < 2) });

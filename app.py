@@ -2,21 +2,26 @@ from flask import Flask, render_template, session, request, flash, redirect, jso
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required
 import json
-import random
+import secrets
 import re
-import os;
+import os
 
 app = Flask(__name__)
-app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY");
+secret_key = os.environ.get("SECRET_KEY")
+if not secret_key: raise RuntimeError("SECRET_KEY environment variable must be set")
+app.config["SECRET_KEY"] = secret_key
 
-database_url = os.environ.get("DATABASE_URL");
+database_url = os.environ.get("DATABASE_URL")
 
-# SOURCE: https://cs50.harvard.edu/x/psets/9/finance/
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FLASK_ENV") == "production"
 Session(app)
 
 @app.after_request
@@ -25,14 +30,13 @@ def after_request(response):
     response.headers["Expires"] = 0
     response.headers["Pragma"] = "no-cache"
     return response
-# END
 
 
 class Base(DeclarativeBase):
     pass
 
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
-app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True};
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 db = SQLAlchemy(app, model_class=Base)
 
 
@@ -50,7 +54,7 @@ class Game(db.Model):
 
 def generate_deck():
     cards = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"] * 4
-    random.shuffle(cards)
+    secrets.SystemRandom().shuffle(cards)
     return cards
 
 
@@ -82,8 +86,13 @@ def play():
     
     if request.method == "GET":
         return render_template("play.html")
-    
-    action = request.get_json().get("action") # Artifical Intelligence or AI
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict): return jsonify(error="Invalid request payload"), 400
+    action = payload.get("action")
+
+    save = db.session.scalar(db.select(Game).where(Game.user_id == session["user_id"], Game.outcome == "N").with_for_update())
+    if save is None: return redirect("/bet")
 
     deck = json.loads(save.deck)
     player_hand = json.loads(save.player_hand)
@@ -127,7 +136,7 @@ def play():
     if result != "N":
         dealer_view = dealer_hand
         dealer_score = compute_score(dealer_hand)
-        user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+        user = db.session.scalar(db.select(User).where(User.id == session["user_id"]).with_for_update())
         user.games_played += 1
 
         if result == "Win":
@@ -163,24 +172,30 @@ def bet():
         return redirect("/play")
     
     if request.method == "POST":
-        amount = request.form.get("amount")
-        if not amount:
+        amount_raw = request.form.get("amount")
+        if not amount_raw:
             flash("Missing amount", "danger")
             return render_template("bet.html")
         try:
-            amount = int(request.form.get("amount"))
+            amount = int(amount_raw)
             if amount < 10:
                 flash("Amount must be atleast $10", "danger")
                 return render_template("bet.html")
         except Exception as e:
-            flash("Amount must be a valid number")
+            flash("Amount must be a valid number", "danger")
             return render_template("bet.html")
+
+        user = db.session.scalar(db.select(User).where(User.id  == session["user_id"]).with_for_update())
+
+        if user.balance < amount:
+            flash("Insufficient balance", "danger")
+            return render_template("bet.html")
+        
         deck = generate_deck()
         player_hand = [deck.pop(), deck.pop()]
         dealer_hand = [deck.pop(), deck.pop()]
 
-        game = Game(user_id=session["user_id"], player_hand=json.dumps(player_hand), dealer_hand=json.dumps(dealer_hand), deck=json.dumps(deck), bet=int(request.form.get("amount")))
-        user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+        game = Game(user_id=session["user_id"], player_hand=json.dumps(player_hand), dealer_hand=json.dumps(dealer_hand), deck=json.dumps(deck), bet=amount)
         user.balance -= amount
         session["balance"] = user.balance
 
@@ -223,10 +238,10 @@ def account():
     return render_template("account.html")
 
 
-@app.route("/reset", methods=["GET", "POST"])
+@app.route("/reset", methods=["POST"])
 @login_required
 def reset():
-    db_user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+    db_user = db.session.scalar(db.select(User).where(User.id == session["user_id"]).with_for_update())
     if db_user.balance <= 10:
         db_user.balance = 1000
         db.session.commit()
@@ -254,6 +269,7 @@ def login():
         db_user = db.session.scalar(db.select(User).where(User.username == username))
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
+            session.clear()
             session["user_id"] = db_user.id
             session["balance"] = db_user.balance
             session["username"] = db_user.username
@@ -274,8 +290,8 @@ def register():
         elif len(username) < 3 or len(username) > 20:
             flash("Username must be between 3 and 20 characters long", "danger")
             return render_template("register.html")
-        elif not re.match("^[a-zA-Z0-9_-]+$", username): # Artifical Intelligence or AI
-            flash("Username can only contain letters, numbers, and underscores")
+        elif not re.match("^[a-zA-Z0-9_-]+$", username):
+            flash("Username can only contain letters, numbers, and underscores", "danger")
             return render_template("register.html")
         elif not request.form.get("password"):
             flash("Missing password", "danger")
@@ -293,16 +309,16 @@ def register():
         try:
             db.session.add(user)
             db.session.commit()
-        except Exception as e:
+        except IntegrityError:
             db.session.rollback()
             flash("Already existing username!", "danger")
             return render_template("register.html")
 
         flash("Successfully registered!", "success")
-        return render_template("login.html")
+        return redirect("/login")
     return render_template("register.html")
 
-@app.route("/logout", methods=["GET", "POST"])
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect("/")
