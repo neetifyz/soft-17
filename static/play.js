@@ -1,4 +1,5 @@
 async function sendAction(action) {
+    const csrfToken = document.getElementById('meta[name="csrf-token"]')?getAttribute("content") || "";
     const response = await fetch("/play", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
