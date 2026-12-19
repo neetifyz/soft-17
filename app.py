@@ -34,7 +34,7 @@ app.jinja_env.globals["csrf_token"] = get_csrf_token
 
 @app.before_request
 def csrf_protect():
-    if request.method in ("POST", "PUT", "PATCH" "DELETE"):
+    if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         session_token = session.get("_csrf_token")
         sent_token = request.headers.get("X-CSRF-Token") or request.form.get("csrf_token")
         if not session_token or not sent_token or not secrets.compare_digest(session_token, sent_token):

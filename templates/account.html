@@ -4,14 +4,14 @@
 
 {% block main %}
 <form action="/logout" method="post" class="d-inline">
-    <input type="hidden" name="csrf-token" value="{{ csrf_token() }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button type="submit" class="btn btn-primary">Logout</button>
 </form>
 {% if session["balance"] > 10 %}
     <a type="button" class="btn btn-primary disabled" disabled>Reset Balance</a>
 {% else %}
-    <form action="/logout" method="post" class="d-inline">
-        <input type="hidden" name="csrf-token" value="{{ csrf_token() }}">
+    <form action="/reset" method="post" class="d-inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-primary">Reset Balance</button>
     </form>
 {% endif %}
