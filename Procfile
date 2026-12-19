@@ -1,1 +1,0 @@
-mkdir -p instance && sqlite3 instance/soft_17.sqlite3 < schema.sql && gunicorn app:app
