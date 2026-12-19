@@ -142,7 +142,7 @@ def play():
         player_score = compute_score(player_hand)
         dealer_score = compute_score(dealer_hand)
 
-        if dealer_score > 21 or player_score > dealer_score or player_score == 21:
+        if dealer_score > 21 or player_score > dealer_score:
             result = "Win"
             status = "You win!"
         elif player_score < dealer_score:

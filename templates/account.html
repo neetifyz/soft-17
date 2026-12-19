@@ -8,7 +8,7 @@
     <button type="submit" class="btn btn-primary">Logout</button>
 </form>
 {% if session["balance"] > 10 %}
-    <a type="button" class="btn btn-primary disabled" disabled>Reset Balance</a>
+    <a href="#" class="btn btn-primary disabled" aria-disabled="true" tabindex="-1">Reset Balance</a>
 {% else %}
     <form action="/reset" method="post" class="d-inline">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

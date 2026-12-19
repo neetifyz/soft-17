@@ -2,7 +2,7 @@ CREATE TABLE users (
     id SERIAL PRIMARY KEY,
     username TEXT UNIQUE,
     password_hash TEXT,
-    balance REAL DEFAULT 1000,
+    balance INTEGER DEFAULT 1000,
     peak_balance INTEGER DEFAULT 1000,
     games_played INTEGER DEFAULT 0,
     wins INTEGER DEFAULT 0,
