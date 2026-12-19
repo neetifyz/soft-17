@@ -117,7 +117,7 @@ def play():
     if action not in ("init", "hit", "stand"): return jsonify(error="Invalid action"), 400
 
     save = db.session.scalar(db.select(Game).where(Game.user_id == session["user_id"], Game.outcome == "N").with_for_update())
-    if save is None: return redirect("/bet")
+    if save is None: return jsonify(error="No active game"), 409
 
     deck = json.loads(save.deck)
     player_hand = json.loads(save.player_hand)
@@ -131,6 +131,8 @@ def play():
             result = "Win"
             status = "You win!"
     elif action == "hit":
+        if not deck:
+            return jsonify(error="No cards remaining in deck"), 400
         player_hand.append(deck.pop())
         if compute_score(player_hand) > 21:
             result = "Loss"
@@ -140,6 +142,8 @@ def play():
             status = "You win!"
     elif action == "stand":
         while compute_score(dealer_hand) < 17:
+            if not deck:
+                break
             dealer_hand.append(deck.pop())
 
         player_score = compute_score(player_hand)
@@ -209,11 +213,18 @@ def bet():
             if amount < 10:
                 flash("Amount must be atleast $10", "danger")
                 return render_template("bet.html")
+            if amount > 1_000_000_000:
+                flash("Amount exceeds maximum allowed bet", "danger")
+                return render_template("bet.html")
         except ValueError:
             flash("Amount must be a valid number", "danger")
             return render_template("bet.html")
 
         user = db.session.scalar(db.select(User).where(User.id  == session["user_id"]).with_for_update())
+        if user is None: return redirect("/login")
+
+        existing_game = db.session.scalar(db.select(Game).where(Game.user_id == session["user_id"], Game.outcome == "N").with_for_update())
+        if existing_game is not None: return redirect("/play")
 
         if user.balance < amount:
             flash("Insufficient balance", "danger")
@@ -270,6 +281,7 @@ def account():
 @login_required
 def reset():
     db_user = db.session.scalar(db.select(User).where(User.id == session["user_id"]).with_for_update())
+    if db_user is None: return redirect("/login")
     if db_user.balance <= 10:
         db_user.balance = 1000
         db.session.commit()
@@ -291,6 +303,9 @@ def login():
         elif not request.form.get("password"):
             flash("Missing password", "danger")
             return render_template("login.html")
+        elif len(request.form.get("password")) > 128:
+            flash("Password must be 128 characters or fewer", "danger")
+            return render_template("register.html")
 
         username = request.form.get("username")
 
