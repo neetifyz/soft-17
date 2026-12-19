@@ -7,8 +7,12 @@ from helpers import login_required
 import json
 import random
 import re
+import os;
 
 app = Flask(__name__)
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY");
+
+database_url = os.environ.get("DATABASE_URL");
 
 # SOURCE: https://cs50.harvard.edu/x/psets/9/finance/
 app.config["SESSION_PERMANENT"] = False
@@ -27,8 +31,8 @@ def after_request(response):
 class Base(DeclarativeBase):
     pass
 
-
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///soft_17.sqlite3"
+app.config["SQLALCHEMY_DATABASE_URI"] = database_url
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True};
 db = SQLAlchemy(app, model_class=Base)
 
 
