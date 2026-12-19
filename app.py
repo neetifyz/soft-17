@@ -16,6 +16,7 @@ if not secret_key: raise RuntimeError("SECRET_KEY environment variable must be s
 app.config["SECRET_KEY"] = secret_key
 
 database_url = os.environ.get("DATABASE_URL")
+if not database_url: raise RuntimeError("DATABASE_URL environment variable must be set")
 
 app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
@@ -24,11 +25,31 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FLASK_ENV") == "production"
 Session(app)
 
+def get_csrf_token():
+    if "_csrf_token" not in session:
+        session["_csrf_token"] = secrets.token_hex(32)
+    return session["_csrf_token"]
+
+app.jinja_env.globals["csrf_token"] = get_csrf_token
+
+@app.before_request
+def csrf_protect():
+    if request.method in ("POST", "PUT", "PATCH" "DELETE"):
+        session_token = session.get("_csrf_token")
+        sent_token = request.headers.get("X-CSRF-Token") or request.form.get("csrf_token")
+        if not session_token or not sent_token or not secrets.compare_digest(session_token, sent_token):
+            if request.is_json:
+                return jsonify(error="Invalid or missing CSRF token"), 403
+            flash("Invalid or expired form token. Please try again.", "danger")
+            return redirect(request.referrer or "/")
+
 @app.after_request
 def after_request(response):
     response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     response.headers["Expires"] = 0
     response.headers["Pragma"] = "no-cache"
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
     return response
 
 
@@ -90,6 +111,7 @@ def play():
     payload = request.get_json(silent=True)
     if not isinstance(payload, dict): return jsonify(error="Invalid request payload"), 400
     action = payload.get("action")
+    if action not in ("init", "hit", "stand"): return jsonify(error="Invalid action"), 400
 
     save = db.session.scalar(db.select(Game).where(Game.user_id == session["user_id"], Game.outcome == "N").with_for_update())
     if save is None: return redirect("/bet")
@@ -181,7 +203,7 @@ def bet():
             if amount < 10:
                 flash("Amount must be atleast $10", "danger")
                 return render_template("bet.html")
-        except Exception as e:
+        except ValueError:
             flash("Amount must be a valid number", "danger")
             return render_template("bet.html")
 
@@ -273,6 +295,7 @@ def login():
             session["user_id"] = db_user.id
             session["balance"] = db_user.balance
             session["username"] = db_user.username
+            get_csrf_token()
             return redirect("/")
         else:
             flash("Invalid username/and or password", "danger")
@@ -290,7 +313,7 @@ def register():
         elif len(username) < 3 or len(username) > 20:
             flash("Username must be between 3 and 20 characters long", "danger")
             return render_template("register.html")
-        elif not re.match("^[a-zA-Z0-9_-]+$", username):
+        elif not re.match(r"^[a-zA-Z0-9_-]+\Z", username):
             flash("Username can only contain letters, numbers, and underscores", "danger")
             return render_template("register.html")
         elif not request.form.get("password"):

@@ -1,7 +1,7 @@
 async function sendAction(action) {
     const response = await fetch("/play", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
         body: JSON.stringify({ action: action })
     });
 

@@ -3,7 +3,8 @@
 {% block title %} Home {% endblock %}
 
 {% block main %}
-<form action="bet" method="post" class="mx-auto" style="max-width: 300px;">
+<form action="/bet" method="post" class="mx-auto" style="max-width: 300px;">
+    <input type="hidden"name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-floating mb-3">
         <input autocomplete="off" autofocus type="text" class="form-control" name="amount" placeholder="Amount" required>
         <label>Amount</label>

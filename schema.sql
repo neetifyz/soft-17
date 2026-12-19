@@ -19,7 +19,7 @@ CREATE TABLE games (
     dealer_hand TEXT NOT NULL,
     dealer_score INTEGER,
     deck TEXT NOT NULL,
-    bet REAL,
+    bet INTEGER,
     outcome TEXT DEFAULT 'N'
 );
 
