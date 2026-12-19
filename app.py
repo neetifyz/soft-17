@@ -314,7 +314,7 @@ def register():
             flash("Username must be between 3 and 20 characters long", "danger")
             return render_template("register.html")
         elif not re.match(r"^[a-zA-Z0-9_-]+\Z", username):
-            flash("Username can only contain letters, numbers, and underscores", "danger")
+            flash("Username can only contain letters, numbers, hyphens, and underscores", "danger")
             return render_template("register.html")
         elif not request.form.get("password"):
             flash("Missing password", "danger")
