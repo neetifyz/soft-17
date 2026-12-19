@@ -22,7 +22,7 @@ app.config["SESSION_PERMANENT"] = False
 app.config["SESSION_TYPE"] = "filesystem"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_SECURE"] = os.environ.get("FLASK_ENV") == "production"
+app.config["SESSION_COOKIE_SECURE"] = True
 Session(app)
 
 def get_csrf_token():
@@ -41,7 +41,7 @@ def csrf_protect():
             if request.is_json:
                 return jsonify(error="Invalid or missing CSRF token"), 403
             flash("Invalid or expired form token. Please try again.", "danger")
-            return redirect(request.referrer or "/")
+            return redirect("/")
 
 @app.after_request
 def after_request(response):
@@ -50,6 +50,9 @@ def after_request(response):
     response.headers["Pragma"] = "no-cache"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:;"
+    response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
 
@@ -197,6 +200,9 @@ def bet():
         amount_raw = request.form.get("amount")
         if not amount_raw:
             flash("Missing amount", "danger")
+            return render_template("bet.html")
+        if not amount_raw.isdigit():
+            flash("Amount must be a valid number", "danger")
             return render_template("bet.html")
         try:
             amount = int(amount_raw)
