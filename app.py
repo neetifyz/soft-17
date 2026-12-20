@@ -2,6 +2,7 @@ from flask import Flask, render_template, session, request, flash, redirect, jso
 from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required
@@ -205,7 +206,7 @@ def bet():
         if not amount_raw:
             flash("Missing amount", "danger")
             return render_template("bet.html")
-        if not amount_raw.isdigit():
+        if not (amount_raw.isascii() and amount_raw.isdigit()):
             flash("Amount must be a valid number", "danger")
             return render_template("bet.html")
         try:
@@ -264,7 +265,7 @@ def leaderboard():
 
 @app.route("/profile/<username>", methods=["GET", "POST"])
 def profile(username):
-    db_user = db.session.scalar(db.select(User).where(User.username == username))
+    db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
     if db_user is None:
         flash("User not found", "danger")
         return redirect("/leaderboard")
@@ -305,11 +306,16 @@ def login():
             return render_template("login.html")
         elif len(request.form.get("password")) > 128:
             flash("Password must be 128 characters or fewer", "danger")
+            return render_template("login.html")
+
+        existing_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
+        if existing_user is not None:
+            flash("Already existing username!", "danger")
             return render_template("register.html")
 
         username = request.form.get("username")
 
-        db_user = db.session.scalar(db.select(User).where(User.username == username))
+        db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session.clear()
