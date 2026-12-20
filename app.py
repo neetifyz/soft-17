@@ -16,8 +16,6 @@ app = Flask(__name__)
 app.config["SITEMAP_URL_SCHEME"] = "https"
 ext = Sitemap(app=app)
 
-
-
 secret_key = os.environ.get("SECRET_KEY")
 if not secret_key: raise RuntimeError("SECRET_KEY environment variable must be set")
 app.config["SECRET_KEY"] = secret_key
@@ -69,24 +67,19 @@ app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True}
 db = SQLAlchemy(app, model_class=Base)
 
-
 with app.app_context():
     db.reflect()
-
 
 class User(db.Model):
     __table__ = db.metadata.tables["users"]
 
-
 class Game(db.Model):
     __table__ = db.metadata.tables["games"]
-
 
 def generate_deck():
     cards = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"] * 4
     secrets.SystemRandom().shuffle(cards)
     return cards
-
 
 def compute_score(hand):
     score = 0
@@ -105,7 +98,6 @@ def compute_score(hand):
         score -= 10
         aces -= 1
     return score
-
 
 @app.route("/play", methods=["GET", "POST"])
 @login_required
@@ -194,7 +186,6 @@ def play():
     db.session.commit()
     return jsonify(player_hand=player_hand, player_score=compute_score(player_hand), dealer_hand=dealer_view, dealer_score=dealer_score, status=status, result=result, balance=session.get("balance"))
 
-
 @app.route("/bet", methods=["GET", "POST"])
 @login_required
 def bet():
@@ -245,7 +236,6 @@ def bet():
         return redirect("/play")
     return render_template("bet.html")
 
-
 @app.route("/")
 def index():
     if "user_id" not in session:
@@ -256,12 +246,10 @@ def index():
     else:
         return redirect("/play")
 
-
 @app.route("/leaderboard", methods=["GET"])
 def leaderboard():
     users = db.session.scalars(db.select(User).order_by(db.desc(User.balance)).limit(100)).all()
     return render_template("leaderboard.html", players=users)
-
 
 @ext.register_generator
 def public_pages():
@@ -269,7 +257,6 @@ def public_pages():
     yield "leaderboard", {}
     yield "login", {}
     yield "register", {}
-
 
 @app.route("/profile/<username>", methods=["GET"])
 def profile(username):
@@ -280,7 +267,6 @@ def profile(username):
         return redirect("/leaderboard")
     return render_template("profile.html", username=db_user.username, data=db_user)
 
-
 @app.route("/account", methods=["GET", "POST"])
 @login_required
 def account():
@@ -288,7 +274,6 @@ def account():
     if db_user is None: return redirect("/login")
     session["balance"] = db_user.balance
     return render_template("account.html", balance=db_user.balance)
-
 
 @app.route("/reset", methods=["POST"])
 @login_required
@@ -303,7 +288,6 @@ def reset():
         return redirect("/")
     else:
         return redirect("/account")
-    
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -335,7 +319,6 @@ def login():
             flash("Invalid username/and or password", "danger")
             return render_template("login.html")
     return render_template("login.html")
-
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
