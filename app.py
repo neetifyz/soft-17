@@ -24,6 +24,7 @@ app.config["SESSION_TYPE"] = "filesystem"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = True
+app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
 Session(app)
 
 def get_csrf_token():
@@ -52,7 +53,7 @@ def after_request(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:;"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
@@ -265,11 +266,12 @@ def leaderboard():
 
 @app.route("/profile/<username>", methods=["GET", "POST"])
 def profile(username):
-    db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
+    normalized_username = username.lower()
+    db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == normalized_username))
     if db_user is None:
         flash("User not found", "danger")
         return redirect("/leaderboard")
-    return render_template("profile.html", username=username, data=db_user)
+    return render_template("profile.html", username=db_user.username, data=db_user)
 
 
 @app.route("/account", methods=["GET", "POST"])
@@ -307,21 +309,16 @@ def login():
         elif len(request.form.get("password")) > 128:
             flash("Password must be 128 characters or fewer", "danger")
             return render_template("login.html")
+        
+        username = request.form.get("username").lower()
 
-        existing_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
-        if existing_user is not None:
-            flash("Already existing username!", "danger")
-            return render_template("register.html")
-
-        username = request.form.get("username")
-
-        db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
+        db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username))
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session.clear()
             session["user_id"] = db_user.id
             session["balance"] = db_user.balance
-            session["username"] = db_user.username
+            session["username"] = db_user.username.lower()
             get_csrf_token()
             return redirect("/")
         else:
@@ -333,7 +330,7 @@ def login():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = request.form.get("username")
+        username = request.form.get("username").lower()
         if not username:
             flash("Missing username", "danger")
             return render_template("register.html")
@@ -351,6 +348,11 @@ def register():
             return render_template("register.html")
         elif len(request.form.get("password")) < 8:
             flash("Password must be at least 8 characters long", "danger")
+            return render_template("register.html")
+
+        duplicate_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
+        if duplicate_user is not None:
+            flash("Already existing username!", "danger")
             return render_template("register.html")
 
         hash = generate_password_hash(request.form.get("password"))

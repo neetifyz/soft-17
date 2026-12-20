@@ -3,7 +3,7 @@
 {% block title %} Login {% endblock %}
 
 {% block main %}
-<form action="/login" method="post" class="mx-auto auth-form">
+<form action="/login" method="post" class="mx-auto auth-form" style="max-width: 400px;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="form-floating mb-3">
         <input autocomplete="off" autofocus type="text" class="form-control" name="username" placeholder="Username" required>
