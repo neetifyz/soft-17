@@ -53,7 +53,7 @@ def after_request(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' https://cdn.jsdelivr.net; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
@@ -330,11 +330,12 @@ def login():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = request.form.get("username").lower()
-        if not username:
+        raw_username = request.form.get("username")
+        if not raw_username:
             flash("Missing username", "danger")
             return render_template("register.html")
-        elif len(username) < 3 or len(username) > 20:
+        username = raw_username.lower()
+        if len(username) < 3 or len(username) > 20:
             flash("Username must be between 3 and 20 characters long", "danger")
             return render_template("register.html")
         elif not re.match(r"^[a-zA-Z0-9_-]+\Z", username):
