@@ -35,13 +35,15 @@ async function sendAction(action) {
     }))
     
     if (data.result !== "N") {
-        document.querySelectorAll(".btn").forEach((button, index) => { button.disabled = (index < 2) });
+        document.getElementById("hit-btn").disabled = true;
+        document.getElementById("stand-btn").disabled = true;
+        document.getElementById("new-game-btn").disabled = false;
     };
 };
-// END
 
-function hit() { sendAction("hit"); };
-function stand() { sendAction("stand") };
-function new_game() { window.location.href = "/bet"; };
-
-document.addEventListener("DOMContentLoaded", function () { sendAction("init") });
+document.addEventListener("DOMContentLoaded", function () {
+    document.getElementById("hit-btn").addEventListener("click", () => sendAction("hit"));
+    document.getElementById("stand-btn").addEventListener("click", () => sendAction("stand"));
+    document.getElementById("new-game-btn").addEventListener("click", () => { window.location.href = "/bet"; });
+    sendAction("init");
+});
