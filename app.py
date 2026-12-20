@@ -40,6 +40,8 @@ app.jinja_env.globals["csrf_token"] = get_csrf_token
 
 @app.before_request
 def force_https():
+    if app.debug:
+        return None
     proto = request.headers.get("X-Forwarded-Proto", request.scheme)
     if proto != "https":
         return redirect(request.url.replace("http://", "https://", 1), code=301)
