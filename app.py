@@ -57,7 +57,7 @@ def after_request(response):
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-    response.headers["Content-Security-Policy"] = "default-src 'self'; connect-src 'self' https://cdn.jsdelivr.net; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; object-src 'none'; connect-src 'self' https://cdn.jsdelivr.net; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     return response
 
@@ -167,18 +167,21 @@ def play():
         dealer_view = dealer_hand
         dealer_score = compute_score(dealer_hand)
         user = db.session.scalar(db.select(User).where(User.id == session["user_id"]).with_for_update())
+        if user is None:
+            return jsonify(error="User account not found"), 404
+        bet_amount = save.bet if isinstance(save.bet, int) and save.bet > 0 else 0
         user.games_played += 1
 
         if result == "Win":
-            if user.peak_balance < (user.balance + save.bet*2):
-                user.peak_balance = (user.balance + save.bet*2)
-            user.balance += save.bet*2
+            if user.peak_balance < (user.balance + bet_amount * 2):
+                user.peak_balance = (user.balance + bet_amount * 2)
+            user.balance += bet_amount * 2
             user.winstreak += 1
             if user.winstreak > user.max_winstreak:
                 user.max_winstreak = user.winstreak
             user.wins += 1
         elif result == "Push":
-            user.balance += save.bet
+            user.balance += bet_amount
         elif result == "Loss":
             user.winstreak = 0
             user.losses += 1
@@ -254,7 +257,7 @@ def index():
         return redirect("/play")
 
 
-@app.route("/leaderboard", methods=["GET", "POST"])
+@app.route("/leaderboard", methods=["GET"])
 def leaderboard():
     users = db.session.scalars(db.select(User).order_by(db.desc(User.balance)).limit(100)).all()
     return render_template("leaderboard.html", players=users)
@@ -268,7 +271,7 @@ def public_pages():
     yield "register", {}
 
 
-@app.route("/profile/<username>", methods=["GET", "POST"])
+@app.route("/profile/<username>", methods=["GET"])
 def profile(username):
     normalized_username = username.lower()
     db_user = db.session.scalar(db.select(User).where(func.lower(User.username) == normalized_username))
@@ -356,6 +359,9 @@ def register():
             return render_template("register.html")
         elif len(request.form.get("password")) < 8:
             flash("Password must be at least 8 characters long", "danger")
+            return render_template("register.html")
+        elif len(request.form.get("password")) > 128:
+            flash("Password must be 128 characters or fewer", "danger")
             return render_template("register.html")
 
         duplicate_user = db.session.scalar(db.select(User).where(func.lower(User.username) == username.lower()))
