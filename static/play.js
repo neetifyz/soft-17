@@ -7,7 +7,11 @@ async function sendAction(action) {
     });
 
     if (response.redirected) { window.location.href = response.url; return; }
-    if (!response.ok) { return; }
+    if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        document.getElementById("status").innerText = errData.error || "Unable to complete action.";
+        return;
+    }
 
     const data = await response.json();
     document.getElementById("status").innerText = data.status;

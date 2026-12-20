@@ -128,20 +128,13 @@ def play():
     result = save.outcome
     status = "Hit or Stand?"
     
-    if action == "init":
-        if compute_score(player_hand) == 21:
-            result = "Win"
-            status = "You win!"
-    elif action == "hit":
+    if action == "hit":
         if not deck:
             return jsonify(error="No cards remaining in deck"), 400
         player_hand.append(deck.pop())
         if compute_score(player_hand) > 21:
             result = "Loss"
             status = "You busted! Dealer wins."
-        elif compute_score(player_hand) == 21:
-            result = "Win"
-            status = "You win!"
     elif action == "stand":
         while compute_score(dealer_hand) < 17:
             if not deck:
@@ -164,6 +157,8 @@ def play():
     save.player_hand = json.dumps(player_hand)
     save.dealer_hand = json.dumps(dealer_hand)
     save.deck = json.dumps(deck)
+    save.player_score = compute_score(player_hand)
+    save.dealer_score = compute_score(dealer_hand)
     if result != "N":
         dealer_view = dealer_hand
         dealer_score = compute_score(dealer_hand)
@@ -188,8 +183,6 @@ def play():
     else:
         dealer_view = [dealer_hand[0], "?"]
         dealer_score = "?"
-        save.player_score = compute_score(player_hand)
-        save.dealer_score = compute_score(dealer_hand)
 
     db.session.commit()
     return jsonify(player_hand=player_hand, player_score=compute_score(player_hand), dealer_hand=dealer_view, dealer_score=dealer_score, status=status, result=result)
@@ -198,10 +191,6 @@ def play():
 @app.route("/bet", methods=["GET", "POST"])
 @login_required
 def bet():
-    save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"], Game.outcome == "N"))
-    if not save is None:
-        return redirect("/play")
-    
     if request.method == "POST":
         amount_raw = request.form.get("amount")
         if not amount_raw:
@@ -243,7 +232,10 @@ def bet():
         db.session.add(game)
         db.session.commit()
         return redirect("/")
-    
+
+    existing_game = db.session.scalar(db.select(Game).where(Game.user_id == session["user_id"], Game.outcome == "N"))
+    if existing_game is not None:
+        return redirect("/play")
     return render_template("bet.html")
 
 
@@ -277,7 +269,10 @@ def profile(username):
 @app.route("/account", methods=["GET", "POST"])
 @login_required
 def account():
-    return render_template("account.html")
+    db_user = db.session.scalar(db.select(User).where(User.id == session["user_id"]))
+    if db_user is None: return redirect("/login")
+    session["balance"] = db_user.balance
+    return render_template("account.html", balance=db_user.balance)
 
 
 @app.route("/reset", methods=["POST"])
