@@ -34,7 +34,7 @@
                         <a class="nav-link" href="/account">Account</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link">Balance: ${{ "{:,}".format(session.get("balance", 0)) }}</a>
+                        <a class="nav-link" id="navbar-balance">Balance: ${{ "{:,}".format(session.get("balance", 0)) }}</a>
                     </li>
                 </ul>
             {% else %}

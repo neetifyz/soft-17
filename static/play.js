@@ -14,6 +14,12 @@ async function sendAction(action) {
     }
 
     const data = await response.json();
+    if (typeof data.balance === "number") {
+        const balanceEl = document.getElementById("navbar-balance")
+        if (balanceEl) {
+            balanceEl.innerText = `Balance: $${data.balance.toLocaleString()}`;
+        }
+    }
     document.getElementById("status").innerText = data.status;
     document.getElementById("player-score").innerText = data.player_score;
     document.getElementById("dealer-score").innerText = data.dealer_score;

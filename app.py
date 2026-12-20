@@ -192,7 +192,7 @@ def play():
         dealer_score = "?"
 
     db.session.commit()
-    return jsonify(player_hand=player_hand, player_score=compute_score(player_hand), dealer_hand=dealer_view, dealer_score=dealer_score, status=status, result=result)
+    return jsonify(player_hand=player_hand, player_score=compute_score(player_hand), dealer_hand=dealer_view, dealer_score=dealer_score, status=status, result=result, balance=session.get("balance"))
 
 
 @app.route("/bet", methods=["GET", "POST"])
