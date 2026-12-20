@@ -3,8 +3,8 @@
 {% block title %} Leaderboard {% endblock %}
 
 {% block main %}
-<table class="table table-bordered w-75 mx-auto">
-    <h1>$OFT 17 LEADERBOARD</h1>
+<h1>$OFT 17 LEADERBOARD</h1>
+<table class="table table-bordered w-75 mx-auto">    
     <thead>
         <tr>
             <th>Rank</th>
@@ -17,7 +17,7 @@
         <tr>
             <td>{{ loop.index }}</td>
             <td><a href="/profile/{{ player.username.lower() }}">{{ player.username }}</a></td>
-            <td>{{ player.balance }}</td>
+            <td>{{ "{:,}".format(player.balance) }}</td>
         </tr>
         {% endfor %}
     </tbody>
