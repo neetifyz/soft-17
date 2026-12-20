@@ -1,5 +1,4 @@
 from flask import Flask, render_template, session, request, flash, redirect, jsonify
-from flask_session import Session
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import func
@@ -27,12 +26,10 @@ database_url = os.environ.get("DATABASE_URL")
 if not database_url: raise RuntimeError("DATABASE_URL environment variable must be set")
 
 app.config["SESSION_PERMANENT"] = False
-app.config["SESSION_TYPE"] = "filesystem"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = True
 app.config["MAX_CONTENT_LENGTH"] = 1024 * 1024
-Session(app)
 
 def get_csrf_token():
     if "_csrf_token" not in session:
