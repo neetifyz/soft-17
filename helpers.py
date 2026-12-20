@@ -1,7 +1,6 @@
 from flask import redirect, session
 from functools import wraps
 
-# SOURCE: https://flask.palletsprojects.com/en/stable/patterns/viewdecorators/
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -9,4 +8,3 @@ def login_required(f):
             return redirect("/login")
         return f(*args, **kwargs)
     return decorated_function
-# END
