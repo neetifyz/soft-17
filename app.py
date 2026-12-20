@@ -6,12 +6,19 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required
+from flask_sitemap import Sitemap
 import json
 import secrets
 import re
 import os
 
 app = Flask(__name__)
+
+app.config["SITEMAP_URL_SCHEME"] = "https"
+ext = Sitemap(app=app)
+
+
+
 secret_key = os.environ.get("SECRET_KEY")
 if not secret_key: raise RuntimeError("SECRET_KEY environment variable must be set")
 app.config["SECRET_KEY"] = secret_key
@@ -240,8 +247,9 @@ def bet():
 
 
 @app.route("/")
-@login_required
 def index():
+    if "user_id" not in session:
+        return leaderboard()
     save = db.session.scalar(db.select(Game).where(Game.user_id==session["user_id"], Game.outcome == "N"))
     if save is None:
         return redirect("/bet")
@@ -250,10 +258,17 @@ def index():
 
 
 @app.route("/leaderboard", methods=["GET", "POST"])
-@login_required
 def leaderboard():
     users = db.session.scalars(db.select(User).order_by(db.desc(User.balance)).limit(100)).all()
     return render_template("leaderboard.html", players=users)
+
+
+@ext.register_generator
+def public_pages():
+    yield "index", {}
+    yield "leaderboard", {}
+    yield "login", {}
+    yield "register", {}
 
 
 @app.route("/profile/<username>", methods=["GET", "POST"])
