@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 from helpers import login_required
 from flask_sitemap import Sitemap
+from datetime import timedelta
 import json
 import secrets
 import re
@@ -24,6 +25,7 @@ database_url = os.environ.get("DATABASE_URL")
 if not database_url: raise RuntimeError("DATABASE_URL environment variable must be set")
 
 app.config["SESSION_PERMANENT"] = False
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=365)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = True
@@ -35,6 +37,12 @@ def get_csrf_token():
     return session["_csrf_token"]
 
 app.jinja_env.globals["csrf_token"] = get_csrf_token
+
+@app.before_request
+def force_https():
+    proto = request.headers.get("X-Forwarded-Proto", request.scheme)
+    if proto != "https":
+        return redirect(request.url.replace("http://", "https://", 1), code=301)
 
 @app.before_request
 def csrf_protect():
@@ -291,8 +299,6 @@ def reset():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    session.clear()
-
     if request.method == "POST":
         if not request.form.get("username"):
             flash("Missing username", "danger")
@@ -310,6 +316,7 @@ def login():
 
         if db_user and check_password_hash(db_user.password_hash, request.form.get("password")):
             session.clear()
+            session.permanent = True
             session["user_id"] = db_user.id
             session["balance"] = db_user.balance
             session["username"] = db_user.username.lower()
